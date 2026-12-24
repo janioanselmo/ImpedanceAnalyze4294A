@@ -63,20 +63,14 @@ def main():
     assert window.ui.label.text() == 'Connected:'
     assert window.ui.tableView.height() >= 180
 
-    assert_group_gap(window.ui.groupBox, window.ui.groupBox_analise_2)
-    assert_group_gap(window.ui.groupBox_analise_2, window.ui.group_calibration)
+    assert window.ui.tabWidget.count() == 2
+    assert_group_gap(window.ui.groupBox, window.ui.group_calibration)
     assert_group_gap(window.ui.groupBox__amostra, window.ui.groupBox_analise)
     assert_group_gap(window.ui.groupBox_analise, window.ui.btn_run)
-    assert_group_gap(window.ui.groupBox__amostra_2, window.ui.groupBox_analise_3)
-    for tab_index, log_radio, linear_radio in [
-        (0, window.ui.var_log_2, window.ui.var_lin_2),
-        (1, window.ui.var_log, window.ui.var_lin),
-        (2, window.ui.var_log_4, window.ui.var_lin_4),
-    ]:
-        window.ui.tabWidget.setCurrentIndex(tab_index)
-        app.processEvents()
-        assert_radio_offset(log_radio)
-        assert_radio_gap(log_radio, linear_radio)
+    window.ui.tabWidget.setCurrentIndex(1)
+    app.processEvents()
+    assert_radio_offset(window.ui.var_log)
+    assert_radio_gap(window.ui.var_log, window.ui.var_lin)
 
     window.ui.checkbox_pyvisasim.setChecked(True)
     window.instrument_detection()

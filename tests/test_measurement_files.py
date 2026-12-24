@@ -147,3 +147,74 @@ def test_connect_without_detecting_first(window, monkeypatch):
 def test_no_random_data_button(window):
     assert not hasattr(window.ui, 'btn_plot')
     assert not hasattr(window, 'plot_test')
+
+
+class Link:
+    """A VISA resource that answers *IDN? with 'name', or fails if it is None."""
+
+    def __init__(self, name):
+        self.name = name
+        self.closed = False
+
+    def query(self, command):
+        if self.name is None:
+            raise RuntimeError('timeout')
+        return self.name
+
+    def close(self):
+        self.closed = True
+
+
+@pytest.fixture
+def connect(window, monkeypatch):
+    monkeypatch.setattr(script, 'instrument', None)
+    window.ui.combobox_equipamentos.setEditText('GPIB0::17::INSTR')
+
+    def run(resource):
+        class Manager:
+            def open_resource(self, address):
+                if resource is None:
+                    raise RuntimeError('not found')
+                return resource
+
+        monkeypatch.setattr(script, 'rm', Manager())
+        window.instrument_connection()
+        return resource
+    return run
+
+
+@pytest.mark.parametrize('second', [None, Link(None)])
+def test_failed_reconnection_does_not_look_connected(window, connect, second):
+    first = connect(Link('FAKE,4294A'))
+    assert window.ui.group_calibration.isEnabled()
+    connect(second)
+    assert len(window.errors) == 1
+    assert first.closed
+    assert second is None or second.closed
+    assert script.instrument is None
+    assert window.ui.label_inst_name.text() == 'Disconnected'
+    assert not window.ui.group_calibration.isEnabled()
+
+
+def test_reconnection_closes_the_previous_link(window, connect):
+    first = connect(Link('FIRST'))
+    second = connect(Link('SECOND'))
+    assert (first.closed, second.closed) == (True, False)
+    assert script.instrument is second
+    assert window.ui.label_inst_name.text() == 'SECOND'
+
+
+def test_parts_without_function_are_not_shown(window):
+    tabs = window.ui.tabWidget
+    assert [tabs.tabText(i) for i in range(tabs.count())] == ['Connection', 'Analysis']
+    assert window.ui.groupBox_analise_2.isHidden()
+    assert not hasattr(window, 'dynamic_analysis')
+
+
+def test_blank_sample_id_receives_the_focus(window, monkeypatch):
+    monkeypatch.setattr(script.QtGui.QMessageBox, 'exec_', lambda self: 0)
+    focused = []
+    monkeypatch.setattr(window.ui.amostra_id, 'setFocus', lambda: focused.append(True))
+    window.ui.amostra_id.setText('')
+    assert window.no_blank_fields() is False
+    assert focused == [True]

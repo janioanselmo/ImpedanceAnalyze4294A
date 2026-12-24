@@ -18,9 +18,8 @@ A aplicação permite detectar/conectar o instrumento via VISA, executar calibra
 - Ajustes de layout em runtime para evitar rótulos cortados, campos comprimidos e grupos sobrepostos em ambientes PyQt5/Windows.
 - Tabela de resultados com área ampliada, linhas alternadas, cabeçalhos compactos e colunas proporcionais.
 - Gráficos com margens ajustadas para manter rótulos de eixos visíveis.
-- Controles de varredura `Log`/`Linear` alinhados de forma consistente nas três abas.
-- Controles de varredura `Log`/`Linear` deslocados para a direita e alinhados abaixo da coluna de valores numéricos.
-- Detecção de instrumentos via VISA/PyVISA.
+- Controles de varredura `Log`/`Linear` alinhados abaixo da coluna de valores numéricos.
+- Detecção de instrumentos via VISA/PyVISA. Conectar de novo fecha a conexão anterior; se a nova falhar, a tela mostra `Disconnected`.
 - Suporte a simulação por `pyvisa-sim`.
 - Conexão com analisador Keysight/Agilent 4294A.
 - Calibração **open** e **short** antes da aquisição.
@@ -51,14 +50,15 @@ A aplicação permite detectar/conectar o instrumento via VISA, executar calibra
 
 ### Dependências
 
-Este projeto foi modernizado para execução com Python 3/PyQt5:
+Este projeto roda em Python 3 com PyQt5. As versões do `requirements.txt` são fixas e foram testadas juntas no **Python 3.14 de 64 bits** (mínimo: 3.12):
 
 ```text
-numpy
-matplotlib
-pyvisa
-pyvisa-sim
-PyQt5
+numpy==2.5.0
+matplotlib==3.11.0
+PyQt5==5.15.11
+pyvisa==1.16.2
+pyvisa-py==0.8.1
+pyvisa-sim==0.7.1
 ```
 
 Também é necessário ter os drivers do analisador 4294A instalados e corretamente reconhecidos pelo sistema operacional.
@@ -133,7 +133,7 @@ Copie o repositório inteiro, incluindo a pasta `offline\wheels`, para a máquin
 install_offline_windows.bat
 ```
 
-As wheels precisam ser compatíveis com a versão e arquitetura do Python instalado na máquina offline. Use Python 64-bit e, se possível, a mesma versão usada para criar a pasta `offline\wheels`. O guia resumido fica em `offline/README_OFFLINE.md`.
+As wheels precisam ser compatíveis com a versão e arquitetura do Python instalado na máquina offline. Os pacotes baixados até aqui são para o Python 3.14 de 64 bits; com outra versão, baixe de novo. O guia resumido fica em `offline/README_OFFLINE.md`.
 
 No Linux/macOS:
 
@@ -239,7 +239,7 @@ Os arquivos `samples/sample*.txt` podem ser usados para validar a importação e
 
 - O código usa `matplotlib` com backend `Qt5Agg`.
 - O arquivo `interface.py` veio de uma geração PyQt4 e contém shims de compatibilidade PyQt5. Alterações visuais devem ser feitas em `InterfaceImpedSpec.ui` e regeneradas/portadas para PyQt5.
-- `script.py` aplica ajustes visuais após `setupUi()` para ampliar a coluna de parâmetros, encurtar rótulos longos, aumentar o tamanho mínimo da janela e separar os grupos das três abas.
+- `script.py` aplica ajustes visuais após `setupUi()` para ampliar a coluna de parâmetros, encurtar rótulos longos, aumentar o tamanho mínimo da janela e separar os grupos. Ele também esconde partes do layout original que nunca tiveram função: a aba `Program` e a cópia dos ajustes de varredura na aba `Connection`. Elas continuam em `interface.py`.
 - O comando de regeneração é:
 
 ```bash
@@ -269,9 +269,8 @@ The application can detect/connect the instrument through VISA, run open/short c
 - Runtime layout adjustments to prevent clipped labels, squeezed fields, and overlapping groups in PyQt5/Windows environments.
 - Results table with expanded viewing area, alternating rows, compact headers, and proportional columns.
 - Plots with adjusted margins to keep axis labels visible.
-- `Log`/`Linear` sweep controls aligned consistently across the three tabs.
-- `Log`/`Linear` sweep controls shifted to the right and aligned below the numeric value column.
-- Instrument detection through VISA/PyVISA.
+- `Log`/`Linear` sweep controls aligned below the numeric value column.
+- Instrument detection through VISA/PyVISA. Connecting again closes the previous connection; if the new one fails, the screen shows `Disconnected`.
 - `pyvisa-sim` support.
 - Connection to the Keysight/Agilent 4294A impedance analyzer.
 - **Open** and **short** calibration before acquisition.
@@ -302,14 +301,15 @@ The application can detect/connect the instrument through VISA, run open/short c
 
 ### Dependencies
 
-This project has been modernized to run with Python 3/PyQt5:
+This project runs on Python 3 with PyQt5. The versions in `requirements.txt` are pinned and were tested together on **64-bit Python 3.14** (minimum: 3.12):
 
 ```text
-numpy
-matplotlib
-pyvisa
-pyvisa-sim
-PyQt5
+numpy==2.5.0
+matplotlib==3.11.0
+PyQt5==5.15.11
+pyvisa==1.16.2
+pyvisa-py==0.8.1
+pyvisa-sim==0.7.1
 ```
 
 The 4294A drivers must also be installed and correctly recognized by the operating system.
@@ -413,7 +413,7 @@ The `samples/sample*.txt` files can be used to validate import and plotting with
 
 - The code uses `matplotlib` with the `Qt5Agg` backend.
 - `interface.py` came from a PyQt4 generation and includes PyQt5 compatibility shims. Visual changes should be made in `InterfaceImpedSpec.ui` and regenerated/ported to PyQt5.
-- `script.py` applies visual adjustments after `setupUi()` to widen the parameter column, shorten long labels, increase the minimum window size, and separate groups across the three tabs.
+- `script.py` applies visual adjustments after `setupUi()` to widen the parameter column, shorten long labels, increase the minimum window size, and separate groups. It also hides parts of the original layout that never had a function: the `Program` tab and the copy of the sweep settings in the `Connection` tab. They remain in `interface.py`.
 - Regeneration command:
 
 ```bash

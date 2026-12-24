@@ -386,8 +386,7 @@ class StartQT4(QtGui.QMainWindow):
 
         # Connection tab.
         ui.groupBox.setGeometry(left_x, 10, left_width, 170)
-        ui.groupBox_analise_2.setGeometry(left_x, 195, left_width, 285)
-        ui.group_calibration.setGeometry(left_x, 495, left_width, 80)
+        ui.group_calibration.setGeometry(left_x, 195, left_width, 80)
 
         # Analysis tab.
         ui.groupBox__amostra.setGeometry(left_x, 10, left_width, 275)
@@ -397,22 +396,14 @@ class StartQT4(QtGui.QMainWindow):
         ui.layoutWidget1.setGeometry(content_x + 20, 378, content_width - 40, 34)
         ui.tableView.setGeometry(content_x + 20, 425, content_width - 40, 190)
 
-        # Program tab.
-        ui.groupBox__amostra_2.setGeometry(left_x, 10, left_width, 275)
-        ui.groupBox_analise_3.setGeometry(left_x, 300, left_width, 285)
-        ui.listWidget.setGeometry(content_x, 10, 340, 520)
-        ui.frame.setGeometry(content_x + 360, 10, 350, 520)
-        ui.pushButton.setGeometry(content_x, 545, 170, 32)
-        ui.commandLinkButton.setGeometry(content_x + 410, 540, 280, 50)
+        # Parts of the original layout that were never connected to any function:
+        # a copy of the sweep settings in the Connection tab and the Program tab.
+        ui.groupBox_analise_2.hide()
+        ui.tabWidget.removeTab(ui.tabWidget.indexOf(ui.tab_3))
+        ui.tab_3.hide()
 
         text_updates = {
             ui.label: 'Connected:',
-            ui.label_15: 'Start:',
-            ui.label_14: 'Stop:',
-            ui.label_17: 'Points:',
-            ui.var_log_2: 'Log',
-            ui.checkbox_ptavg_2: 'Average',
-            ui.label_20: 'Avg.:',
             ui.label_4: 'Start:',
             ui.label_5: 'Stop:',
             ui.label_6: 'Points:',
@@ -425,25 +416,6 @@ class StartQT4(QtGui.QMainWindow):
             ui.btn_plot_permi: 'eps (geom)',
             ui.btn_plot_ZT: 'Z/Theta',
             ui.btn_plot_RC: 'R/C',
-            ui.label_29: 'Start:',
-            ui.label_28: 'Stop:',
-            ui.label_31: 'Points:',
-            ui.var_log_4: 'Log',
-            ui.checkbox_ptavg_4: 'Average',
-            ui.label_34: 'Avg.:',
-            ui.label_38: 'Sample ID',
-            ui.label_35: 'D opt. (mm):',
-            ui.label_36: 't opt. (mm):',
-            ui.label_43: 'Sample ID',
-            ui.label_46: 'Start:',
-            ui.label_45: 'Stop:',
-            ui.label_48: 'Points:',
-            ui.label_52: 'Average:',
-            ui.label_51: 'Avg.:',
-            ui.label_40: 'D opt. (mm):',
-            ui.label_41: 't opt. (mm):',
-            ui.pushButton: 'Delete',
-            ui.commandLinkButton: 'Start Program',
         }
 
         for widget, text in text_updates.items():
@@ -451,55 +423,37 @@ class StartQT4(QtGui.QMainWindow):
 
         for label in [
             ui.label_4, ui.label_5, ui.label_6, ui.label_8, ui.label_9, ui.label_10,
-            ui.label_15, ui.label_14, ui.label_17, ui.label_19, ui.label_18, ui.label_20,
-            ui.label_29, ui.label_28, ui.label_31, ui.label_33, ui.label_32, ui.label_34,
         ]:
             label.setMinimumWidth(80)
 
-        for label in [ui.label_7, ui.label_16, ui.label_30]:
-            label.setFixedWidth(220)
+        ui.label_7.setFixedWidth(220)
 
-        for radio in [ui.var_log, ui.var_lin, ui.var_log_2, ui.var_lin_2, ui.var_log_4, ui.var_lin_4]:
+        for radio in [ui.var_log, ui.var_lin]:
             radio.setFixedWidth(80)
             radio.setSizePolicy(QtGui.QSizePolicy.Fixed, QtGui.QSizePolicy.Fixed)
 
-        for layout in [ui.horizontalLayout_15, ui.horizontalLayout_8, ui.horizontalLayout_31]:
-            layout.setSpacing(8)
-            layout.setStretch(0, 0)
-            layout.setStretch(1, 0)
-            layout.setStretch(2, 0)
-
-        ui.horizontalLayout_15.insertSpacing(1, 28)
+        ui.horizontalLayout_8.setSpacing(8)
+        for index in range(3):
+            ui.horizontalLayout_8.setStretch(index, 0)
         ui.horizontalLayout_8.insertSpacing(1, 28)
-        ui.horizontalLayout_31.insertSpacing(1, 28)
-
-        ui.horizontalLayout_15.setAlignment(ui.var_log_2, QtCore.Qt.AlignLeft)
-        ui.horizontalLayout_15.setAlignment(ui.var_lin_2, QtCore.Qt.AlignLeft)
         ui.horizontalLayout_8.setAlignment(ui.var_log, QtCore.Qt.AlignLeft)
         ui.horizontalLayout_8.setAlignment(ui.var_lin, QtCore.Qt.AlignLeft)
-        ui.horizontalLayout_31.setAlignment(ui.var_log_4, QtCore.Qt.AlignLeft)
-        ui.horizontalLayout_31.setAlignment(ui.var_lin_4, QtCore.Qt.AlignLeft)
         ui.horizontalLayout_2.setAlignment(ui.horizontalLayout_8, QtCore.Qt.AlignLeft)
 
         for field in [
             ui.spin_freq_inicial, ui.spin_freq_final, ui.num_pontos,
             ui.spinbox_tensao, ui.spinbox_banda, ui.spin_ptavg,
-            ui.spin_freq_inicial_2, ui.spin_freq_final_2, ui.num_pontos_2,
-            ui.spinbox_tensao_2, ui.spinbox_banda_2, ui.spin_ptavg_2,
-            ui.spin_freq_inicial_4, ui.spin_freq_final_4, ui.num_pontos_4,
-            ui.spinbox_tensao_4, ui.spinbox_banda_4, ui.spin_ptavg_4,
         ]:
             field.setMinimumWidth(150)
 
         for button in [
             ui.btn_detectar, ui.btn_conectar, ui.btn_shortcal, ui.btn_opencal,
             ui.blt_skipcal, ui.btn_plot_permi, ui.btn_plot_ZT, ui.btn_plot_RC,
-            ui.btn_plot_ZrZi, ui.pushButton,
+            ui.btn_plot_ZrZi,
         ]:
             button.setMinimumHeight(28)
 
         ui.btn_conectar.setMaximumWidth(120)
-        ui.commandLinkButton.setMinimumWidth(300)
         ui.tableView.setAlternatingRowColors(True)
         ui.tableView.setSelectionBehavior(QtGui.QAbstractItemView.SelectRows)
         ui.tableView.setSelectionMode(QtGui.QAbstractItemView.SingleSelection)
@@ -510,7 +464,6 @@ class StartQT4(QtGui.QMainWindow):
         ui.combobox_equipamentos.setMinimumWidth(270)
         ui.tabWidget.setTabText(ui.tabWidget.indexOf(ui.tab), 'Connection')
         ui.tabWidget.setTabText(ui.tabWidget.indexOf(ui.tab_2), 'Analysis')
-        ui.tabWidget.setTabText(ui.tabWidget.indexOf(ui.tab_3), 'Program')
 
     # Metodos
     def populate_default_tcpip_resources(self):
@@ -555,8 +508,8 @@ class StartQT4(QtGui.QMainWindow):
         try:
             wait_for_operation_complete(instrument, self, limit)
         except WaitStopped:
-            instrument = None
-            self.ui.label_inst_name.setText('Disconnected')
+            instrument = None  # already being closed by the wait
+            self.disconnect_instrument()
             raise
 
     def importar_dados(self, *args):
@@ -658,6 +611,15 @@ class StartQT4(QtGui.QMainWindow):
                 + 'the Keysight/NI VISA driver installation.',
             )
 
+    def disconnect_instrument(self):
+        """Close the current connection, if any, and show it on the screen."""
+        global instrument
+        if instrument is not None:
+            close_quietly(instrument)
+            instrument = None
+        self.ui.label_inst_name.setText('Disconnected')
+        self.ui.group_calibration.setEnabled(False)
+
     def instrument_connection(self):
         global instrument, rm
         address = str(self.ui.combobox_equipamentos.currentText()).strip()
@@ -667,6 +629,8 @@ class StartQT4(QtGui.QMainWindow):
                 'No VISA address selected.',
             )
             return
+        # Before opening: some links (such as a raw socket) accept one client only.
+        self.disconnect_instrument()
         try:
             if rm is None:
                 rm = resource_manager(
@@ -707,11 +671,12 @@ class StartQT4(QtGui.QMainWindow):
             self.ui.label_inst_name.setText(instrument_name)
             self.ui.group_calibration.setEnabled(True)
         except Exception:
-            instrument = None
+            detail = traceback.format_exc()
+            self.disconnect_instrument()
             self.show_error(
                 'Instrument query error',
                 'Connected to the resource, but could not read the instrument identification.',
-                traceback.format_exc(),
+                detail,
             )
 
 
@@ -831,7 +796,7 @@ class StartQT4(QtGui.QMainWindow):
             warning.setText('You need t provide a identification to your sample.')
             warning.addButton('Ok', QtGui.QMessageBox.AcceptRole)
             warning.exec_()
-            self.ui.amostra_id.hasFocus()
+            self.ui.amostra_id.setFocus()
             return False
         if str(self.ui.LineEdit_SavePath.text()) == '':
             warning = QtGui.QMessageBox()
@@ -855,7 +820,7 @@ class StartQT4(QtGui.QMainWindow):
             warning.setText(str(error))
             warning.addButton('Ok', QtGui.QMessageBox.AcceptRole)
             warning.exec_()
-            self.ui.tbox_diametro.hasFocus()
+            self.ui.tbox_diametro.setFocus()
             return False
         return True
 
@@ -982,106 +947,6 @@ class StartQT4(QtGui.QMainWindow):
         self.ui.btn_plot_ZT.setEnabled(True)
         self.ui.btn_plot_permi.setEnabled(has_permittivity_data(er, ei))
         self.ui.btn_plot_RC.setEnabled(True)
-
-    def dynamic_analysis(self):
-        try:
-            self._dynamic_analysis()
-        except WaitStopped as error:
-            self.show_error('Acquisition stopped', str(error))
-        except Exception:
-            self.show_error(
-                'Acquisition error',
-                'The dynamic sweep finished, but the data could not be collected or processed.',
-                traceback.format_exc(),
-            )
-
-    def _dynamic_analysis(self):
-        #message = QtGui.QMessageBox()
-        #message.setText('Fun\E7\E3o ainda em constru\E7\E3o.')
-        #message.setDetailedText('Por favor, utilize o modo padr\E3o de an\E1lise por enquanto.')
-        #message.exec_()
-        #return
-        if instrument is None:
-            errorbox = QtGui.QMessageBox()
-            errorbox.setIcon(QtGui.QMessageBox.Critical)
-            errorbox.setText('Instrument not connected or not recognized.')
-            errorbox.addButton('Ok', QtGui.QMessageBox.AcceptRole)
-            errorbox.exec_()
-            return
-        if not(self.no_blank_fields()):
-            return
-        if self.ui.var_lin.isChecked():
-            sweepcmd = 'LIN'
-        else:
-            sweepcmd = 'LOG'
-
-        if self.ui.checkbox_ptavg.isChecked():
-            paver = 'ON'
-        else:
-            paver = 'OFF'
-        id_amostra = self.ui.amostra_id.text()
-        diametro, espessura = self.optional_geometry()
-        instrument.write('STAR %s' %self.ui.spin_freq_inicial.value())
-        instrument.write('STOP %s' %self.ui.spin_freq_final.value())
-        instrument.write('POIN %s' %self.ui.num_pontos.value())
-        instrument.write('POWMOD VOLT')
-        instrument.write('POWE %s' %self.ui.spinbox_tensao.value())
-        instrument.write('SWPT %s' %sweepcmd)
-        instrument.write('BWFACT %s' %self.ui.spinbox_banda.value())
-        instrument.write('PAVERFACT %s' %self.ui.spin_ptavg.value())
-        instrument.write('PAVER %s' %paver)
-        instrument.write('MEASTAT %s' %paver)
-        instrument.write('MEAS IMPH')
-        instrument.write('MAN')
-        instrument.write('TRGS INT')
-        instrument.write('ESNB 1')
-        instrument.write('*SRE 4')
-        instrument.write('*CLS')
-        self.wait_instrument()
-        instrument.write('TRAC A')
-        instrument.write('AUTO')
-        instrument.write('TRAC B')
-        instrument.write('AUTO')
-        global Zr, Zi, R, C, er, ei, d, D, Theta, Freq, Z
-        configure_ascii_data_transfer(instrument)
-        instrument.write('TRAC A')
-        nop = ask_for_int(instrument, 'POIN?')
-        Z_data = ask_for_values(instrument, 'OUTPDTRC?')
-        Z = primary_trace_values(Z_data, nop, 'OUTPDTRC? TRAC A')
-        instrument.write('TRAC B')
-        Theta_data = ask_for_values(instrument, 'OUTPDTRC?')
-        Theta = primary_trace_values(Theta_data, nop, 'OUTPDTRC? TRAC B')
-        Freq = ask_for_values(instrument, 'OUTPSWPRM?')
-        if len(Freq) != nop:
-            raise ValueError(
-                'OUTPSWPRM? returned %s frequency values for %s points.'
-                % (len(Freq), nop)
-            )
-        Z = np.asarray(Z)
-        Theta = np.asarray(Theta)
-        Freq = np.asarray(Freq)
-        #stats = instrument.ask_for_values('MEASTAT?')
-        d = None if espessura is None else espessura*10**(-3)
-        D = None if diametro is None else diametro*10**(-3)
-        Zr, Zi, R, C, er, ei = compute_response(Freq, Z, Theta, diametro, espessura)
-        if has_permittivity_data(er, ei):
-            self.plot_erei()
-        else:
-            self.plot_ZT()
-        self.update_table(Freq, Z, Theta, np.ndarray.tolist(er), np.ndarray.tolist(ei))
-        self.save_measurement(id_amostra, diametro, espessura, sweepcmd, paver)
-        self.ui.btn_plot_ZrZi.setEnabled(True)
-        self.ui.btn_plot_ZT.setEnabled(True)
-        self.ui.btn_plot_permi.setEnabled(has_permittivity_data(er, ei))
-        self.ui.btn_plot_RC.setEnabled(True)
-
-        # path = str(self.ui.LineEdit_SavePath.text())
-        # filename = str(id_amostra)
-        # M = np.c_[np.asarray(Freq), np.asarray(Z), np.asarray(Theta), er, ei]
-        # np.savetxt('%s\%s.txt' % (path, filename), M, fmt='%1.4e',
-        #           delimiter='\t',
-        #           header='Freq(Hz)\t Z(ohms)\t Phase(degrees) \t er_Re \t er_Im',
-        #           comments='#Amostra %s\n #d = %s \n #D = %s \n' % (id_amostra, espessura, diametro))
 
     def plot_erei(self):
         try:
