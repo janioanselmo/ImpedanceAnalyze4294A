@@ -1,9 +1,11 @@
-numpy
-matplotlib
-PyQt5
-pyvisa
-pyvisa-py
-pyvisa-sim
+# Versions tested together with Python 3.14, 64-bit (needs Python 3.12 or newer).
+# They match the packages in offline/wheels: when changing one, download it again.
+numpy==2.5.0
+matplotlib==3.11.0
+PyQt5==5.15.11
+pyvisa==1.16.2
+pyvisa-py==0.8.1
+pyvisa-sim==0.7.1
 
 # Hardware connections also require a system VISA backend/driver, such as
 # NI-VISA or Keysight IO Libraries Suite. That driver is not installable

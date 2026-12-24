@@ -11,7 +11,7 @@ Use esta pasta para levar o software para a máquina conectada ao equipamento.
 ## Passos na máquina do equipamento
 
 1. Extraia o pacote offline em uma pasta local.
-2. Confirme que o Python instalado é 64-bit e compatível com as wheels.
+2. Confirme que o Python instalado é o 3.14 de 64 bits, para o qual as wheels foram baixadas.
 3. Configure a placa de rede conectada ao equipamento:
 
 ```text
