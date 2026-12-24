@@ -1,6 +1,7 @@
 """Tests for saving and importing sweeps. The instrument is always simulated."""
 
 import os
+import subprocess
 import sys
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
@@ -218,3 +219,32 @@ def test_blank_sample_id_receives_the_focus(window, monkeypatch):
     window.ui.amostra_id.setText('')
     assert window.no_blank_fields() is False
     assert focused == [True]
+
+
+def test_one_qt_window_per_program_window(app):
+    def windows():
+        return [w for w in app.topLevelWidgets() if isinstance(w, QtWidgets.QMainWindow)]
+
+    before = len(windows())
+    window = script.StartQT4()
+    assert len(windows()) == before + 1
+    window.close()
+
+
+def test_destroying_windows_does_not_crash():
+    """In another process: a crash there would end the whole test run here."""
+    code = (
+        'import gc, script\n'
+        'from PyQt5 import QtWidgets\n'
+        'app = QtWidgets.QApplication([])\n'
+        'for _ in range(8):\n'
+        '    window = script.StartQT4()\n'
+        '    app.processEvents()\n'
+        '    window.close()\n'
+        '    del window\n'
+        '    gc.collect()\n'
+        '    app.processEvents()\n'
+        'assert app.topLevelWidgets() == []\n'
+    )
+    result = subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, text=True, timeout=120)
+    assert result.returncode == 0, result.stderr

@@ -32,7 +32,7 @@ except ImportError:
     from matplotlib.backends.backend_qt4agg import FigureCanvasQTAgg as FigureCanvas
     from matplotlib.backends.backend_qt4agg import NavigationToolbar2QT as NavigationToolbar
     from PyQt4 import QtCore, QtGui
-import matplotlib.pyplot as plt
+from matplotlib.figure import Figure
 try:
     import visa
 except ImportError:
@@ -343,14 +343,16 @@ def clear_figure(figure):
 
 class StartQT4(QtGui.QMainWindow):
     def __init__(self, parent=None):
+        # Only once: a second __init__ creates another Qt window behind the same
+        # object, and the program crashes when the window is destroyed.
         super(StartQT4, self).__init__(parent)
-        QtGui.QWidget.__init__(self, parent)
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
         self.apply_layout_fixes()
         self.showMaximized()
         # Conexao de elementos da interface grafica
-        self.fig = plt.figure()
+        # Not plt.figure(): it keeps a second, hidden window for each figure.
+        self.fig = Figure()
         self.canvas = FigureCanvas(self.fig)
         self.toolbar = NavigationToolbar(self.canvas, self)
         self.ui.btn_detectar.clicked.connect(self.instrument_detection)
