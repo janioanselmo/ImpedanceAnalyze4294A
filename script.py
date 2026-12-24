@@ -5,6 +5,8 @@ import os
 import re
 import sys
 import tempfile
+import threading
+import time
 import traceback
 import warnings
 
@@ -197,7 +199,48 @@ def metadata_value(value):
     return 'N/A' if value is None else value
 
 
-def wait_for_operation_complete(resource):
+class WaitStopped(Exception):
+    """The user, or the time limit, ended the wait for the instrument."""
+
+
+class WaitDialog(QtGui.QDialog):
+    """Shown while the instrument works. Only the button ends the wait: closing
+    the dialog or pressing Esc does not lose a long sweep."""
+
+    def __init__(self, parent=None):
+        super(WaitDialog, self).__init__(parent)
+        self.stop_requested = False
+        self.setWindowTitle('Measuring')
+        self.setModal(True)
+        self.label = QtGui.QLabel(self)
+        self.bar = QtGui.QProgressBar(self)
+        self.bar.setRange(0, 0)
+        self.button = QtGui.QPushButton('Stop waiting', self)
+        self.button.setAutoDefault(False)
+        self.button.clicked.connect(self.ask_to_stop)
+        layout = QtGui.QVBoxLayout(self)
+        layout.addWidget(self.label)
+        layout.addWidget(self.bar)
+        layout.addWidget(self.button)
+        self.show_elapsed(0)
+
+    def show_elapsed(self, seconds):
+        self.label.setText('Waiting for the instrument: %d:%02d:%02d'
+                           % (seconds // 3600, seconds // 60 % 60, seconds % 60))
+
+    def ask_to_stop(self):
+        answer = QtGui.QMessageBox.question(
+            self, 'Stop waiting',
+            'The data of this measurement will be lost. Stop waiting?',
+            QtGui.QMessageBox.Yes | QtGui.QMessageBox.No, QtGui.QMessageBox.No)
+        if answer == QtGui.QMessageBox.Yes:
+            self.stop_requested = True
+
+    def reject(self):
+        pass
+
+
+def query_operation_complete(resource):
     old_timeout = getattr(resource, 'timeout', None)
     try:
         resource.timeout = None
@@ -205,6 +248,75 @@ def wait_for_operation_complete(resource):
         ask(resource, '*OPC?')
     finally:
         resource.timeout = old_timeout
+
+
+def close_quietly(resource):
+    try:
+        resource.close()
+    except Exception:
+        pass
+
+
+def wait_time_limit(points, averages):
+    """Limit in seconds, well above any real sweep: it only ends a wait that
+    would never finish, such as a disconnected cable."""
+    return 2*3600 + 10*points*averages
+
+
+def wait_for_operation_complete(resource, parent=None, limit=wait_time_limit(801, 1)):
+    """Wait for *OPC? in another thread, so that the window stays alive.
+
+    The commands are the same as in a direct wait, and nothing else uses the
+    instrument meanwhile. If the wait is given up, the answer is still pending
+    in the connection: the resource is closed and WaitStopped is raised.
+    """
+    errors = []
+
+    def work():
+        try:
+            query_operation_complete(resource)
+        except Exception as error:
+            errors.append(error)
+
+    worker = threading.Thread(target=work)
+    worker.daemon = True
+    start = time.monotonic()
+    dialog = WaitDialog(parent)
+    loop = QtCore.QEventLoop()
+    timer = QtCore.QTimer()
+
+    def check():
+        elapsed = time.monotonic() - start
+        dialog.show_elapsed(int(elapsed))
+        if not worker.is_alive() or dialog.stop_requested or elapsed > limit:
+            loop.quit()
+
+    timer.timeout.connect(check)
+    worker.start()
+    # A quick answer does not flash a dialog on the screen
+    worker.join(0.2)
+    try:
+        if worker.is_alive():
+            dialog.show()
+            timer.start(100)
+            loop.exec_()
+            timer.stop()
+    finally:
+        dialog.hide()
+        dialog.deleteLater()
+    if worker.is_alive():
+        closer = threading.Thread(target=close_quietly, args=(resource,))
+        closer.daemon = True
+        closer.start()
+        if dialog.stop_requested:
+            reason = 'The wait was stopped by the user.'
+        else:
+            reason = 'The instrument did not finish within %.1f hours.' % (limit/3600.0)
+        raise WaitStopped(
+            reason + ' No data was collected and the connection was closed. '
+            'Check the instrument and connect again.')
+    if errors:
+        raise errors[0]
 
 
 def is_tcpip_resource(address):
@@ -436,6 +548,17 @@ class StartQT4(QtGui.QMainWindow):
         message.addButton('Ok', QtGui.QMessageBox.AcceptRole)
         message.exec_()
 
+    def wait_instrument(self):
+        global instrument
+        averages = self.ui.spin_ptavg.value() if self.ui.checkbox_ptavg.isChecked() else 1
+        limit = wait_time_limit(self.ui.num_pontos.value(), max(1, averages))
+        try:
+            wait_for_operation_complete(instrument, self, limit)
+        except WaitStopped:
+            instrument = None
+            self.ui.label_inst_name.setText('Disconnected')
+            raise
+
     def importar_dados(self, *args):
         try:
             file_path, _ = QtGui.QFileDialog.getOpenFileName(
@@ -595,6 +718,8 @@ class StartQT4(QtGui.QMainWindow):
     def open_calibration(self):
         try:
             self._open_calibration()
+        except WaitStopped as error:
+            self.show_error('Open compensation stopped', str(error))
         except Exception:
             self.show_error(
                 'Open compensation error',
@@ -624,7 +749,7 @@ class StartQT4(QtGui.QMainWindow):
             instrument.write('*SRE 4')
             instrument.write('*CLS')
             instrument.write('COMA')
-            wait_for_operation_complete(instrument)
+            self.wait_instrument()
             complete = QtGui.QMessageBox()
             complete.setText('OPEN compensation complete.')
             complete.setIcon(QtGui.QMessageBox.Information)
@@ -641,6 +766,8 @@ class StartQT4(QtGui.QMainWindow):
     def short_calibration(self):
         try:
             self._short_calibration()
+        except WaitStopped as error:
+            self.show_error('Short compensation stopped', str(error))
         except Exception:
             self.show_error(
                 'Short compensation error',
@@ -670,7 +797,7 @@ class StartQT4(QtGui.QMainWindow):
             instrument.write('*SRE 4')
             instrument.write('*CLS')
             instrument.write('COMB')
-            wait_for_operation_complete(instrument)
+            self.wait_instrument()
             complete = QtGui.QMessageBox()
             complete.setText('SHORT compensation complete.')
             complete.setIcon(QtGui.QMessageBox.Information)
@@ -771,6 +898,8 @@ class StartQT4(QtGui.QMainWindow):
     def run_analysis(self):
         try:
             self._run_analysis()
+        except WaitStopped as error:
+            self.show_error('Acquisition stopped', str(error))
         except Exception:
             self.show_error(
                 'Acquisition error',
@@ -815,7 +944,7 @@ class StartQT4(QtGui.QMainWindow):
         instrument.write('ESNB 1')
         instrument.write('*SRE 4')
         instrument.write('*CLS')
-        wait_for_operation_complete(instrument)
+        self.wait_instrument()
         instrument.write('TRAC A')
         instrument.write('AUTO')
         instrument.write('TRAC B')
@@ -857,6 +986,8 @@ class StartQT4(QtGui.QMainWindow):
     def dynamic_analysis(self):
         try:
             self._dynamic_analysis()
+        except WaitStopped as error:
+            self.show_error('Acquisition stopped', str(error))
         except Exception:
             self.show_error(
                 'Acquisition error',
@@ -906,7 +1037,7 @@ class StartQT4(QtGui.QMainWindow):
         instrument.write('ESNB 1')
         instrument.write('*SRE 4')
         instrument.write('*CLS')
-        wait_for_operation_complete(instrument)
+        self.wait_instrument()
         instrument.write('TRAC A')
         instrument.write('AUTO')
         instrument.write('TRAC B')

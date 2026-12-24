@@ -43,6 +43,7 @@ A aplicação permite detectar/conectar o instrumento via VISA, executar calibra
 | `run_windows.bat` | Criação de ambiente virtual, instalação de dependências e execução no Windows |
 | `run_linux_mac.sh` | Criação de ambiente virtual, instalação de dependências e execução no Linux/macOS |
 | `tests/test_measurement_files.py` | Testes de gravação e importação, com instrumento simulado |
+| `tests/test_instrument_wait.py` | Testes da espera pela varredura, com instrumento simulado |
 | `samples/sample1.txt` | Arquivo de exemplo para importação |
 | `samples/sample2.txt` | Arquivo de exemplo para importação |
 | `samples/sample3.txt` | Arquivo de exemplo para importação |
@@ -226,6 +227,8 @@ Quando `D` e `t` ficam em branco, o gráfico de permissividade é desabilitado e
 
 ### Formato dos Dados
 
+Durante a varredura e as calibrações a janela continua respondendo e mostra o tempo decorrido. O botão `Stop waiting` desiste da espera (pede confirmação); sem resposta do instrumento, a espera termina sozinha em 2 horas mais 10 segundos por ponto e por média. Nos dois casos nada é gravado e a conexão é fechada: confira o instrumento e conecte de novo. O instrumento não recebe comando de parada e pode continuar a varredura.
+
 Os arquivos exportados/importados armazenam colunas numéricas de frequência, impedância, fase e grandezas derivadas. A medida é gravada assim que os dados são lidos, antes dos gráficos, em um arquivo com o identificador da amostra. **Uma medida anterior nunca é substituída**: se `A1.txt` já existir, a nova varredura vai para `A1_AAAAMMDD-HHMMSS.txt`. O nome gravado aparece na barra de status. Se a pasta falhar, o programa pede outra.
 
 O texto sai em UTF-8, com dez algarismos significativos. O cabeçalho traz amostra, dimensões, tipo de varredura, tensão pedida, número de pontos, banda, média, notas, data e identificação do instrumento. Arquivos de versões anteriores, em Latin-1, continuam sendo importados.
@@ -291,6 +294,7 @@ The application can detect/connect the instrument through VISA, run open/short c
 | `run_windows.bat` | Virtual environment setup, dependency installation and Windows launcher |
 | `run_linux_mac.sh` | Virtual environment setup, dependency installation and Linux/macOS launcher |
 | `tests/test_measurement_files.py` | Save and import tests, with a simulated instrument |
+| `tests/test_instrument_wait.py` | Tests of the wait for the sweep, with a simulated instrument |
 | `samples/sample1.txt` | Sample file for import |
 | `samples/sample2.txt` | Sample file for import |
 | `samples/sample3.txt` | Sample file for import |
@@ -396,6 +400,8 @@ For generic use, such as impedance measurements with plates, bubbles, electrolys
 When `D` and `t` are blank, the permittivity plot is disabled and the `eps'`/`eps''` columns are saved as `nan`, because those values depend on a geometric model.
 
 ### Data Format
+
+During the sweep and the compensations the window keeps responding and shows the elapsed time. The `Stop waiting` button gives up the wait (after a confirmation); if the instrument never answers, the wait ends by itself after 2 hours plus 10 seconds per point and per average. In both cases nothing is saved and the connection is closed: check the instrument and connect again. No stop command is sent, so the instrument may go on sweeping.
 
 Exported/imported files store numeric columns for frequency, impedance, phase and derived quantities. The sweep is saved as soon as the data is read, before plotting, in a file named after the sample ID. **A previous measurement is never replaced**: if `A1.txt` exists, the new sweep goes to `A1_YYYYMMDD-HHMMSS.txt`. The saved name is shown in the status bar. If the folder fails, the program asks for another one.
 
