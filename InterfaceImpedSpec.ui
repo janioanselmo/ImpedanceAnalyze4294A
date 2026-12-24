@@ -865,13 +865,6 @@
            </property>
           </widget>
          </item>
-         <item>
-          <widget class="QPushButton" name="btn_plot">
-           <property name="text">
-            <string>G</string>
-           </property>
-          </widget>
-         </item>
         </layout>
        </widget>
        <widget class="QTableView" name="tableView">

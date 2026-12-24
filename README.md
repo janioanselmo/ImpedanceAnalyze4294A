@@ -42,6 +42,7 @@ A aplicação permite detectar/conectar o instrumento via VISA, executar calibra
 | `requirements.txt` | Dependências Python instaláveis por `pip` |
 | `run_windows.bat` | Criação de ambiente virtual, instalação de dependências e execução no Windows |
 | `run_linux_mac.sh` | Criação de ambiente virtual, instalação de dependências e execução no Linux/macOS |
+| `tests/test_measurement_files.py` | Testes de gravação e importação, com instrumento simulado |
 | `samples/sample1.txt` | Arquivo de exemplo para importação |
 | `samples/sample2.txt` | Arquivo de exemplo para importação |
 | `samples/sample3.txt` | Arquivo de exemplo para importação |
@@ -199,6 +200,12 @@ python scripts/smoke_test.py
 
 O smoke test abre a interface em modo offscreen, verifica espaçamentos básicos, aciona `File > Import Data`, importa `samples/sample1.txt`, valida `pyvisa-sim` e executa uma aquisição simulada com instrumento falso.
 
+Os testes de gravação e importação usam `pytest` (`pip install pytest`):
+
+```bash
+python -m pytest tests
+```
+
 ### Uso Básico
 
 1. Abra a aplicação com `python script.py`.
@@ -219,7 +226,11 @@ Quando `D` e `t` ficam em branco, o gráfico de permissividade é desabilitado e
 
 ### Formato dos Dados
 
-Os arquivos exportados/importados armazenam colunas numéricas de frequência, impedância, fase e grandezas derivadas. Os arquivos `samples/sample*.txt` podem ser usados para validar a importação e os gráficos sem conexão com o equipamento.
+Os arquivos exportados/importados armazenam colunas numéricas de frequência, impedância, fase e grandezas derivadas. A medida é gravada assim que os dados são lidos, antes dos gráficos, em um arquivo com o identificador da amostra. **Uma medida anterior nunca é substituída**: se `A1.txt` já existir, a nova varredura vai para `A1_AAAAMMDD-HHMMSS.txt`. O nome gravado aparece na barra de status. Se a pasta falhar, o programa pede outra.
+
+O texto sai em UTF-8, com dez algarismos significativos. O cabeçalho traz amostra, dimensões, tipo de varredura, tensão pedida, número de pontos, banda, média, notas, data e identificação do instrumento. Arquivos de versões anteriores, em Latin-1, continuam sendo importados.
+
+Os arquivos `samples/sample*.txt` podem ser usados para validar a importação e os gráficos sem conexão com o equipamento.
 
 ### Observações Técnicas
 
@@ -279,6 +290,7 @@ The application can detect/connect the instrument through VISA, run open/short c
 | `requirements.txt` | Python dependencies installable with `pip` |
 | `run_windows.bat` | Virtual environment setup, dependency installation and Windows launcher |
 | `run_linux_mac.sh` | Virtual environment setup, dependency installation and Linux/macOS launcher |
+| `tests/test_measurement_files.py` | Save and import tests, with a simulated instrument |
 | `samples/sample1.txt` | Sample file for import |
 | `samples/sample2.txt` | Sample file for import |
 | `samples/sample3.txt` | Sample file for import |
@@ -359,6 +371,12 @@ python scripts/smoke_test.py
 
 The smoke test opens the interface in offscreen mode, checks basic spacing, triggers `File > Import Data`, imports `samples/sample1.txt`, validates `pyvisa-sim`, and runs a simulated acquisition with a fake instrument.
 
+The save and import tests use `pytest` (`pip install pytest`):
+
+```bash
+python -m pytest tests
+```
+
 ### Basic Use
 
 1. Start the application with `python script.py`.
@@ -379,7 +397,11 @@ When `D` and `t` are blank, the permittivity plot is disabled and the `eps'`/`ep
 
 ### Data Format
 
-Exported/imported files store numeric columns for frequency, impedance, phase and derived quantities. The `samples/sample*.txt` files can be used to validate import and plotting without connecting the instrument.
+Exported/imported files store numeric columns for frequency, impedance, phase and derived quantities. The sweep is saved as soon as the data is read, before plotting, in a file named after the sample ID. **A previous measurement is never replaced**: if `A1.txt` exists, the new sweep goes to `A1_YYYYMMDD-HHMMSS.txt`. The saved name is shown in the status bar. If the folder fails, the program asks for another one.
+
+The text is UTF-8 with ten significant digits. The header holds sample, dimensions, sweep type, requested voltage, number of points, bandwidth, averaging, notes, date and instrument identification. Latin-1 files from older versions can still be imported.
+
+The `samples/sample*.txt` files can be used to validate import and plotting without connecting the instrument.
 
 ### Technical Notes
 

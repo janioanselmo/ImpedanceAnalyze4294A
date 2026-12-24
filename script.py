@@ -1,12 +1,12 @@
 # coding: latin-1
+import datetime
+import io
 import os
 import re
 import sys
 import tempfile
 import traceback
 import warnings
-
-from numpy import random
 
 os.environ.setdefault(
     "MPLCONFIGDIR",
@@ -112,6 +112,57 @@ def safe_filename(name):
     return filename or 'measurement'
 
 
+def one_line(text):
+    """Join the lines of a text, so that it fits in one header line."""
+    return ' | '.join(part.strip() for part in str(text).splitlines() if part.strip())
+
+
+def open_new_file(folder, name):
+    """Create a new text file for a measurement, never replacing an existing one.
+
+    If '<name>.txt' exists, the date and time are added to the name.
+    """
+    stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
+    attempt = 0
+    while True:
+        if attempt == 0:
+            suffix = ''
+        elif attempt == 1:
+            suffix = '_%s' % stamp
+        else:
+            suffix = '_%s-%s' % (stamp, attempt)
+        path = os.path.join(folder, '%s%s.txt' % (name, suffix))
+        try:
+            return io.open(path, 'x', encoding='utf-8')
+        except FileExistsError:
+            attempt += 1
+
+
+def write_measurement(folder, sample_id, metadata, columns):
+    """Save one sweep as text and return the path of the new file."""
+    header = ['#%s %s' % (key, one_line(value)) for key, value in metadata]
+    header.append('#Freq(Hz)\t Z(ohms)\t Phase(degrees) \t er_Re \t er_Im')
+    # The whole text is built first: a formatting error does not leave a
+    # half-written file behind.
+    text = io.StringIO()
+    np.savetxt(text, np.column_stack(columns), fmt='%.9e', delimiter='\t',
+               header='\n'.join(header), comments='')
+    with open_new_file(folder, safe_filename(sample_id)) as output:
+        output.write(text.getvalue())
+    return output.name
+
+
+def read_measurement_lines(file_path):
+    """Read a measurement file: UTF-8, or Latin-1 in files of older versions."""
+    with open(file_path, 'rb') as source:
+        content = source.read()
+    try:
+        text = content.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        text = content.decode('latin-1')
+    return io.StringIO(text, newline=None).read().split('\n')
+
+
 def compute_response(freq, impedance, theta, diameter_mm=None, thickness_mm=None):
     freq = np.asarray(freq, dtype=float)
     impedance = np.asarray(impedance, dtype=float)
@@ -196,7 +247,6 @@ class StartQT4(QtGui.QMainWindow):
         self.ui.btn_shortcal.clicked.connect(self.short_calibration)
         self.ui.btn_run.clicked.connect(self.run_analysis)
         self.ui.toolbtn_savepath.clicked.connect(self.get_save_path)
-        self.ui.btn_plot.clicked.connect(self.plot_test)
         self.ui.btn_plot_permi.clicked.connect(self.plot_erei)
         self.ui.btn_plot_RC.clicked.connect(self.plot_RC)
         self.ui.btn_plot_ZT.clicked.connect(self.plot_ZT)
@@ -408,33 +458,33 @@ class StartQT4(QtGui.QMainWindow):
             return
 
         path = os.path.dirname(file_path)
-        data = np.genfromtxt(file_path, skip_header=0)
+        lines = read_measurement_lines(file_path)
+        data = np.genfromtxt(lines, skip_header=0)
         if data.ndim == 1:
             data = data.reshape(1, -1)
 
         amostra = 'Identifiction not found'
         diametro = None
         espessura = None
-        with open(file_path) as arquivo:
-            for line in arquivo:
-                normalized_line = line.strip()
-                normalized_key = normalized_line.split()[0] if normalized_line.split() else ''
-                normalized_key_lower = normalized_key.lower()
-                if normalized_key in ('#D(mm)', '#D'):
-                    value = line.rstrip('\n').split()[-1]
-                    if value.upper() != 'N/A':
-                        diametro = safe_float(value, 'Sample diameter')
-                if normalized_key in ('#d(mm)', '#d'):
-                    value = line.rstrip('\n').split()[-1]
-                    if value.upper() != 'N/A':
-                        espessura = safe_float(value, 'Sample thickness')
-                if normalized_key_lower == '#sample':
-                    amostra = ' '.join(line.rstrip('\n').split()[1:])
-                if normalized_key_lower == '#sweep':
-                    if line.rstrip('\n').split()[-1].lower() == 'lin':
-                        self.ui.var_lin.setChecked(True)
-                    else:
-                        self.ui.var_log.setChecked(True)
+        for line in lines:
+            normalized_line = line.strip()
+            normalized_key = normalized_line.split()[0] if normalized_line.split() else ''
+            normalized_key_lower = normalized_key.lower()
+            if normalized_key in ('#D(mm)', '#D'):
+                value = line.rstrip('\n').split()[-1]
+                if value.upper() != 'N/A':
+                    diametro = safe_float(value, 'Sample diameter')
+            if normalized_key in ('#d(mm)', '#d'):
+                value = line.rstrip('\n').split()[-1]
+                if value.upper() != 'N/A':
+                    espessura = safe_float(value, 'Sample thickness')
+            if normalized_key_lower == '#sample':
+                amostra = ' '.join(line.rstrip('\n').split()[1:])
+            if normalized_key_lower == '#sweep':
+                if line.rstrip('\n').split()[-1].lower() == 'lin':
+                    self.ui.var_lin.setChecked(True)
+                else:
+                    self.ui.var_log.setChecked(True)
         global Zr, Zi, R, C, er, ei, d, D, Theta, Freq, Z
         nop = len(data[:, 0])
         Freq = data[:, 0]
@@ -495,9 +545,7 @@ class StartQT4(QtGui.QMainWindow):
             )
             return
         try:
-            try:
-                rm
-            except NameError:
+            if rm is None:
                 rm = resource_manager(
                     simulation=self.ui.checkbox_pyvisasim.checkState()
                 )
@@ -665,6 +713,13 @@ class StartQT4(QtGui.QMainWindow):
             warning.addButton('Ok', QtGui.QMessageBox.AcceptRole)
             warning.exec_()
             return False
+        if not os.path.isdir(str(self.ui.LineEdit_SavePath.text())):
+            warning = QtGui.QMessageBox()
+            warning.setIcon(QtGui.QMessageBox.Warning)
+            warning.setText('The destination folder does not exist. Select a valid folder before starting the sweep.')
+            warning.addButton('Ok', QtGui.QMessageBox.AcceptRole)
+            warning.exec_()
+            return False
         try:
             self.optional_geometry()
         except ValueError as error:
@@ -677,6 +732,41 @@ class StartQT4(QtGui.QMainWindow):
             return False
         return True
 
+
+    def save_measurement(self, sample_id, diameter, thickness, sweep, point_average):
+        """Save the sweep just read. If the folder fails, ask for another one:
+        a sweep may take half an hour and must not be lost."""
+        ui = self.ui
+        metadata = [
+            ('Sample', sample_id),
+            ('d(mm) ', metadata_value(thickness)),
+            ('D(mm)', metadata_value(diameter)),
+            ('Sweep ', sweep),
+            ('Voltage ', ui.spinbox_tensao.value()),
+            ('num_points', len(Freq)),
+            ('bandwidth', ui.spinbox_banda.value()),
+            ('point_average', point_average),
+            ('measurements_per_point', ui.spin_ptavg.value()),
+            ('notes', ui.plainTextEdit.toPlainText()),
+            ('date', datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')),
+            ('instrument', ui.label_inst_name.text()),
+        ]
+        folder = str(ui.LineEdit_SavePath.text())
+        while folder:
+            try:
+                path = write_measurement(folder, sample_id, metadata, [Freq, Z, Theta, er, ei])
+            except Exception:
+                self.show_error(
+                    'Save error',
+                    'The sweep finished, but the file could not be saved. '
+                    'Select another folder, or the data will be lost.',
+                    traceback.format_exc(),
+                )
+                folder = str(QtGui.QFileDialog.getExistingDirectory(self, 'Select destination folder'))
+            else:
+                self.statusBar().showMessage('Data saved to %s' % path)
+                return
+        self.statusBar().showMessage('DATA NOT SAVED')
 
     def run_analysis(self):
         try:
@@ -752,25 +842,13 @@ class StartQT4(QtGui.QMainWindow):
         d = None if espessura is None else espessura*10**(-3)
         D = None if diametro is None else diametro*10**(-3)
         Zr, Zi, R, C, er, ei = compute_response(Freq, Z, Theta, diametro, espessura)
+        # Save before plotting: an error in the plots must not lose the sweep.
+        self.save_measurement(id_amostra, diametro, espessura, sweepcmd, paver)
         if has_permittivity_data(er, ei):
             self.plot_erei()
         else:
             self.plot_ZT()
         self.update_table(Freq, Z, Theta, np.ndarray.tolist(er), np.ndarray.tolist(ei))
-        path = str(self.ui.LineEdit_SavePath.text())
-        filename = safe_filename(id_amostra)
-        M = np.c_[np.asarray(Freq), np.asarray(Z), np.asarray(Theta), er, ei]
-        np.savetxt(os.path.join(path, '%s.txt' % filename), M, fmt='%1.4e',
-                   delimiter='\t',
-                   header='#Freq(Hz)\t Z(ohms)\t Phase(degrees) \t er_Re \t er_Im',
-                   comments='#Sample %s\n#d(mm)  %s\n#D(mm) %s \n#Sweep  %s \n#Voltage  %s'
-                            % (
-                                id_amostra,
-                                metadata_value(espessura),
-                                metadata_value(diametro),
-                                sweepcmd,
-                                self.ui.spinbox_tensao.value(),
-                            ))
         self.ui.btn_plot_ZrZi.setEnabled(True)
         self.ui.btn_plot_ZT.setEnabled(True)
         self.ui.btn_plot_permi.setEnabled(has_permittivity_data(er, ei))
@@ -860,20 +938,7 @@ class StartQT4(QtGui.QMainWindow):
         else:
             self.plot_ZT()
         self.update_table(Freq, Z, Theta, np.ndarray.tolist(er), np.ndarray.tolist(ei))
-        path = str(self.ui.LineEdit_SavePath.text())
-        filename = safe_filename(id_amostra)
-        M = np.c_[np.asarray(Freq), np.asarray(Z), np.asarray(Theta), er, ei]
-        np.savetxt(os.path.join(path, '%s.txt' % filename), M, fmt='%1.4e',
-                   delimiter='\t',
-                   header='#Freq(Hz)\t Z(ohms)\t Phase(degrees) \t er_Re \t er_Im',
-                   comments='#sample %s\n#d(mm) = %s\n#D(mm) = %s \n#sweep = %s \n#voltage = %s'
-                            % (
-                                id_amostra,
-                                metadata_value(espessura),
-                                metadata_value(diametro),
-                                sweepcmd,
-                                self.ui.spinbox_tensao.value(),
-                            ))
+        self.save_measurement(id_amostra, diametro, espessura, sweepcmd, paver)
         self.ui.btn_plot_ZrZi.setEnabled(True)
         self.ui.btn_plot_ZT.setEnabled(True)
         self.ui.btn_plot_permi.setEnabled(has_permittivity_data(er, ei))
@@ -886,20 +951,6 @@ class StartQT4(QtGui.QMainWindow):
         #           delimiter='\t',
         #           header='Freq(Hz)\t Z(ohms)\t Phase(degrees) \t er_Re \t er_Im',
         #           comments='#Amostra %s\n #d = %s \n #D = %s \n' % (id_amostra, espessura, diametro))
-
-    def plot_test(self):
-        data = [random.random() for i in range(10)]
-
-        # create an axis
-        ax = self.fig.add_subplot(111)
-
-        # discards the old graph
-        # plot data
-        ax.plot(data, '*-')
-
-        # refresh canvas
-        self.canvas.draw()
-        self.update_table(data, data, data, data, data)
 
     def plot_erei(self):
         try:
