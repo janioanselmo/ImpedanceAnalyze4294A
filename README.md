@@ -43,6 +43,7 @@ A aplicação permite detectar/conectar o instrumento via VISA, executar calibra
 | `run_linux_mac.sh` | Criação de ambiente virtual, instalação de dependências e execução no Linux/macOS |
 | `tests/test_measurement_files.py` | Testes de gravação e importação, com instrumento simulado |
 | `tests/test_instrument_wait.py` | Testes da espera pela varredura, com instrumento simulado |
+| `tests/test_installer.py` | Testes do instalador: atualizar não apaga medições |
 | `samples/sample1.txt` | Arquivo de exemplo para importação |
 | `samples/sample2.txt` | Arquivo de exemplo para importação |
 | `samples/sample3.txt` | Arquivo de exemplo para importação |
@@ -117,9 +118,12 @@ Os artefatos são gerados em `dist/`:
 ImpedanceAnalyzer4294A-IEB-UFSC\ImpedanceAnalyzer4294A-IEB-UFSC.exe
 ImpedanceAnalyzer4294A-IEB-UFSC-portable.zip
 ImpedanceAnalyzer4294A-IEB-UFSC-Setup.bat
+install_windows.ps1
 ```
 
-O instalador `.bat` copia o aplicativo para `%LOCALAPPDATA%\Programs\ImpedanceAnalyzer4294A-IEB-UFSC`, cria um atalho na Área de Trabalho e abre o programa.
+O instalador `.bat` precisa do `.zip` e do `install_windows.ps1` na mesma pasta. Ele copia o aplicativo para `%LOCALAPPDATA%\Programs\ImpedanceAnalyzer4294A-IEB-UFSC`, cria um atalho na Área de Trabalho e abre o programa em Documentos.
+
+Ao atualizar, só o `.exe` e a pasta `_internal` são trocados: medições salvas na pasta do programa são mantidas. Com o programa aberto, nada é alterado e a versão instalada continua. **Os instaladores gerados antes de 24/12/2026 apagam a pasta inteira:** copie as medições dali antes de usá-los.
 
 Para uma máquina sem internet, baixe as dependências em uma máquina conectada:
 
@@ -294,6 +298,7 @@ The application can detect/connect the instrument through VISA, run open/short c
 | `run_linux_mac.sh` | Virtual environment setup, dependency installation and Linux/macOS launcher |
 | `tests/test_measurement_files.py` | Save and import tests, with a simulated instrument |
 | `tests/test_instrument_wait.py` | Tests of the wait for the sweep, with a simulated instrument |
+| `tests/test_installer.py` | Installer tests: updating keeps the measurements |
 | `samples/sample1.txt` | Sample file for import |
 | `samples/sample2.txt` | Sample file for import |
 | `samples/sample3.txt` | Sample file for import |
@@ -363,6 +368,14 @@ On Linux/macOS:
 ```
 
 To test without physical hardware, enable the simulation mode in the interface when `pyvisa-sim` is configured.
+
+### Windows Executable
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build_windows_release.ps1
+```
+
+The files are created in `dist/`. The `.bat` installer needs the `.zip` and `install_windows.ps1` in the same folder. An update replaces only the `.exe` and the `_internal` folder, so measurements saved in the program folder are kept; if the program is open, nothing changes. **Installers built before 2026-12-24 delete the whole folder:** copy your measurements elsewhere before running them.
 
 ### Quick Audit
 

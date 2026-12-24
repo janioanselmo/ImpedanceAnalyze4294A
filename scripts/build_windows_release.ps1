@@ -15,6 +15,7 @@ $PortableZip = Join-Path $Dist "$AppName-portable.zip"
 $SetupExe = Join-Path $Dist "$AppName-Setup.exe"
 $SetupBat = Join-Path $Dist "$AppName-Setup.bat"
 $PayloadZip = Join-Path $InstallerBuild "$AppName.zip"
+$InstallScript = Join-Path $Root "scripts\install_windows.ps1"
 
 if (!(Test-Path -LiteralPath $Python)) {
     throw "Virtual environment not found. Run run_windows.bat once before building."
@@ -60,45 +61,20 @@ Remove-Item -LiteralPath $InstallerBuild -Recurse -Force
 New-Item -ItemType Directory -Force -Path $InstallerBuild | Out-Null
 Copy-Item -LiteralPath $PortableZip -Destination $PayloadZip -Force
 
+Copy-Item -LiteralPath $InstallScript -Destination $InstallerBuild -Force
+Copy-Item -LiteralPath $InstallScript -Destination $Dist -Force
+
 $InstallCmd = Join-Path $InstallerBuild "setup.cmd"
 @"
 @echo off
-set APP_NAME=$AppName
-set TARGET_ROOT=%LOCALAPPDATA%\Programs
-set TARGET=%TARGET_ROOT%\%APP_NAME%
-
-if exist "%TARGET%" rmdir /s /q "%TARGET%"
-mkdir "%TARGET_ROOT%" >nul 2>nul
-
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -LiteralPath '%~dp0$AppName.zip' -DestinationPath '%TARGET_ROOT%' -Force"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "`$desktop=[Environment]::GetFolderPath('Desktop'); `$shell=New-Object -ComObject WScript.Shell; `$shortcut=`$shell.CreateShortcut((Join-Path `$desktop '$AppName.lnk')); `$shortcut.TargetPath=(Join-Path `$env:LOCALAPPDATA 'Programs\$AppName\$AppName.exe'); `$shortcut.WorkingDirectory=(Join-Path `$env:LOCALAPPDATA 'Programs\$AppName'); `$shortcut.Save()"
-
-start "" "%TARGET%\%APP_NAME%.exe"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install_windows.ps1" -Zip "%~dp0$AppName.zip" -AppName "$AppName"
+if errorlevel 1 pause
 "@ | Set-Content -LiteralPath $InstallCmd -Encoding ASCII
 
 @"
 @echo off
-setlocal
-set APP_NAME=$AppName
-set SOURCE_ZIP=%~dp0$AppName-portable.zip
-set TARGET_ROOT=%LOCALAPPDATA%\Programs
-set TARGET=%TARGET_ROOT%\%APP_NAME%
-
-if not exist "%SOURCE_ZIP%" (
-  echo Could not find "%SOURCE_ZIP%".
-  pause
-  exit /b 1
-)
-
-if exist "%TARGET%" rmdir /s /q "%TARGET%"
-mkdir "%TARGET_ROOT%" >nul 2>nul
-
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -LiteralPath '%SOURCE_ZIP%' -DestinationPath '%TARGET_ROOT%' -Force"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "`$desktop=[Environment]::GetFolderPath('Desktop'); `$shell=New-Object -ComObject WScript.Shell; `$shortcut=`$shell.CreateShortcut((Join-Path `$desktop '$AppName.lnk')); `$shortcut.TargetPath=(Join-Path `$env:LOCALAPPDATA 'Programs\$AppName\$AppName.exe'); `$shortcut.WorkingDirectory=(Join-Path `$env:LOCALAPPDATA 'Programs\$AppName'); `$shortcut.Save()"
-
-echo Installed %APP_NAME% to "%TARGET%".
-start "" "%TARGET%\%APP_NAME%.exe"
-endlocal
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install_windows.ps1" -Zip "%~dp0$AppName-portable.zip" -AppName "$AppName"
+if errorlevel 1 pause
 "@ | Set-Content -LiteralPath $SetupBat -Encoding ASCII
 
 $SedPath = Join-Path $InstallerBuild "$AppName.sed"
@@ -131,6 +107,7 @@ SourceFiles=SourceFiles
 SourceFiles0=$EscapedInstallerBuild
 [SourceFiles0]
 setup.cmd=
+install_windows.ps1=
 $AppName.zip=
 "@ | Set-Content -LiteralPath $SedPath -Encoding ASCII
 
