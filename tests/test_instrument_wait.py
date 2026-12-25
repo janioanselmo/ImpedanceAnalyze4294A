@@ -16,7 +16,7 @@ import script
 
 # Everything run_analysis() sends, in order
 SWEEP_COMMANDS = [
-    'STAR 100', 'STOP 1000', 'POIN 2', 'POWMOD VOLT', 'POWE 0.5', 'SWPT LIN', 'BWFACT 5',
+    'DCO OFF', 'SWPP FREQ', 'STAR 100', 'STOP 1000', 'POIN 2', 'POWMOD VOLT', 'POWE 0.5', 'SWPT LIN', 'BWFACT 5',
     'PAVERFACT 2', 'PAVER OFF', 'MEASTAT OFF', 'MEAS IMPH', 'TRGS INT', 'ESNB 1',
     '*SRE 4', '*CLS', 'SING', '*WAI', '*OPC?', 'TRAC A', 'AUTO', 'TRAC B', 'AUTO', 'FORM4', 'TRAC A',
     'POIN?', 'POWE?', 'OUTPDTRC?', 'TRAC B', 'OUTPDTRC?', 'OUTPSWPRM?',

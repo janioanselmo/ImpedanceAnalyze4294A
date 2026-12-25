@@ -64,6 +64,15 @@ def window(tmp_path, monkeypatch):
     app.processEvents()
 
 
+def test_sweep_is_in_frequency_without_dc_bias(window):
+    window.run_analysis()
+    assert window.errors == []
+    sweep = script.instrument.sweep
+    assert (sweep['SWPP'], sweep['DCO']) == ('FREQ', 'OFF')
+    assert (sweep['STAR'], sweep['STOP']) == (100, 1000)
+    assert script.Freq.tolist() == [100, 1000]
+
+
 def test_trigger_is_internal_when_the_sweep_starts(window):
     window.run_analysis()
     assert script.instrument.sweep['TRGS'] == 'INT'

@@ -901,6 +901,10 @@ class StartQT4(QtGui.QMainWindow):
             paver = 'OFF'
         id_amostra = self.ui.amostra_id.text()
         diametro, espessura = self.optional_geometry()
+        # No DC bias on the sample, and only then a frequency sweep: STAR and STOP
+        # apply to the sweep parameter left in the instrument (pages 291, 444, 449).
+        instrument.write('DCO OFF')
+        instrument.write('SWPP FREQ')
         instrument.write('STAR %s' %self.ui.spin_freq_inicial.value())
         instrument.write('STOP %s' %self.ui.spin_freq_final.value())
         instrument.write('POIN %s' %self.ui.num_pontos.value())
