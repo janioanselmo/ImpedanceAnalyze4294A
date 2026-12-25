@@ -76,6 +76,12 @@ def ask_for_int(resource, command):
     return int(float(str(ask(resource, command)).strip()))
 
 
+def applied_voltage(resource):
+    """Oscillator level really set, in Vrms. Out of range, the 4294A sets the
+    nearest limit instead of refusing (Programming Manual 04294-90061, p. 403)."""
+    return float(str(ask(resource, 'POWE?')).strip())
+
+
 def configure_ascii_data_transfer(resource):
     resource.write('FORM4')
 
@@ -827,7 +833,7 @@ class StartQT4(QtGui.QMainWindow):
         return True
 
 
-    def save_measurement(self, sample_id, diameter, thickness, sweep, point_average):
+    def save_measurement(self, sample_id, diameter, thickness, sweep, point_average, voltage):
         """Save the sweep just read. If the folder fails, ask for another one:
         a sweep may take half an hour and must not be lost."""
         ui = self.ui
@@ -836,7 +842,7 @@ class StartQT4(QtGui.QMainWindow):
             ('d(mm) ', metadata_value(thickness)),
             ('D(mm)', metadata_value(diameter)),
             ('Sweep ', sweep),
-            ('Voltage ', ui.spinbox_tensao.value()),
+            ('Voltage ', voltage),
             ('num_points', len(Freq)),
             ('bandwidth', ui.spinbox_banda.value()),
             ('point_average', point_average),
@@ -906,11 +912,12 @@ class StartQT4(QtGui.QMainWindow):
         instrument.write('PAVER %s' %paver)
         instrument.write('MEASTAT %s' %paver)
         instrument.write('MEAS IMPH')
-        instrument.write('SING')
+        # Trigger and status registers before the sweep starts (pages 73 to 76)
         instrument.write('TRGS INT')
         instrument.write('ESNB 1')
         instrument.write('*SRE 4')
         instrument.write('*CLS')
+        instrument.write('SING')
         self.wait_instrument()
         instrument.write('TRAC A')
         instrument.write('AUTO')
@@ -920,6 +927,7 @@ class StartQT4(QtGui.QMainWindow):
         configure_ascii_data_transfer(instrument)
         instrument.write('TRAC A')
         nop = ask_for_int(instrument, 'POIN?')
+        tensao = applied_voltage(instrument)
         Z_data = ask_for_values(instrument, 'OUTPDTRC?')
         Z = primary_trace_values(Z_data, nop, 'OUTPDTRC? TRAC A')
         instrument.write('TRAC B')
@@ -939,7 +947,7 @@ class StartQT4(QtGui.QMainWindow):
         D = None if diametro is None else diametro*10**(-3)
         Zr, Zi, R, C, er, ei = compute_response(Freq, Z, Theta, diametro, espessura)
         # Save before plotting: an error in the plots must not lose the sweep.
-        self.save_measurement(id_amostra, diametro, espessura, sweepcmd, paver)
+        self.save_measurement(id_amostra, diametro, espessura, sweepcmd, paver, tensao)
         if has_permittivity_data(er, ei):
             self.plot_erei()
         else:

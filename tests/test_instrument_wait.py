@@ -14,12 +14,12 @@ from PyQt5 import QtCore, QtWidgets
 
 import script
 
-# Sent by run_analysis() before the wait existed in another thread
+# Everything run_analysis() sends, in order
 SWEEP_COMMANDS = [
     'STAR 100', 'STOP 1000', 'POIN 2', 'POWMOD VOLT', 'POWE 0.5', 'SWPT LIN', 'BWFACT 5',
-    'PAVERFACT 2', 'PAVER OFF', 'MEASTAT OFF', 'MEAS IMPH', 'SING', 'TRGS INT', 'ESNB 1',
-    '*SRE 4', '*CLS', '*WAI', '*OPC?', 'TRAC A', 'AUTO', 'TRAC B', 'AUTO', 'FORM4', 'TRAC A',
-    'POIN?', 'OUTPDTRC?', 'TRAC B', 'OUTPDTRC?', 'OUTPSWPRM?',
+    'PAVERFACT 2', 'PAVER OFF', 'MEASTAT OFF', 'MEAS IMPH', 'TRGS INT', 'ESNB 1',
+    '*SRE 4', '*CLS', 'SING', '*WAI', '*OPC?', 'TRAC A', 'AUTO', 'TRAC B', 'AUTO', 'FORM4', 'TRAC A',
+    'POIN?', 'POWE?', 'OUTPDTRC?', 'TRAC B', 'OUTPDTRC?', 'OUTPSWPRM?',
 ]
 
 

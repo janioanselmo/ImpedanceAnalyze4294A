@@ -43,6 +43,7 @@ A aplicação permite detectar/conectar o instrumento via VISA, executar calibra
 | `run_linux_mac.sh` | Criação de ambiente virtual, instalação de dependências e execução no Linux/macOS |
 | `tests/test_measurement_files.py` | Testes de gravação e importação, com instrumento simulado |
 | `tests/test_instrument_wait.py` | Testes da espera pela varredura, com instrumento simulado |
+| `tests/test_sweep_conditions.py` | Testes de tensão, polarização e gatilho, com um 4294A simulado |
 | `tests/test_installer.py` | Testes do instalador: atualizar não apaga medições |
 | `samples/sample1.txt` | Arquivo de exemplo para importação |
 | `samples/sample2.txt` | Arquivo de exemplo para importação |
@@ -229,13 +230,17 @@ Para uso genérico, como medições de impedância em placas paralelas, bolhas, 
 
 Quando `D` e `t` ficam em branco, o gráfico de permissividade é desabilitado e as colunas `eps'` e `eps''` são salvas como `nan`, pois esses valores dependem de um modelo geométrico.
 
+### Condições da Varredura
+
+- **Tensão do oscilador:** de 5 mVrms a 1 Vrms, em passos de 1 mV, que é a faixa do 4294A (Programming Manual 04294-90061, p. 403). Depois da varredura o programa lê o nível de volta e grava no arquivo o valor lido. **Arquivos antigos com mais de 1 V no cabeçalho:** o instrumento não aplica mais que 1 V; ele ajusta o pedido para o limite mais próximo, então a medida foi feita com 1 Vrms.
+
 ### Formato dos Dados
 
 Durante a varredura e as calibrações a janela continua respondendo e mostra o tempo decorrido. O botão `Stop waiting` desiste da espera (pede confirmação); sem resposta do instrumento, a espera termina sozinha em 2 horas mais 10 segundos por ponto e por média. Nos dois casos nada é gravado e a conexão é fechada: confira o instrumento e conecte de novo. O instrumento não recebe comando de parada e pode continuar a varredura.
 
 Os arquivos exportados/importados armazenam colunas numéricas de frequência, impedância, fase e grandezas derivadas. A medida é gravada assim que os dados são lidos, antes dos gráficos, em um arquivo com o identificador da amostra. **Uma medida anterior nunca é substituída**: se `A1.txt` já existir, a nova varredura vai para `A1_AAAAMMDD-HHMMSS.txt`. O nome gravado aparece na barra de status. Se a pasta falhar, o programa pede outra.
 
-O texto sai em UTF-8, com dez algarismos significativos. O cabeçalho traz amostra, dimensões, tipo de varredura, tensão pedida, número de pontos, banda, média, notas, data e identificação do instrumento. Arquivos de versões anteriores, em Latin-1, continuam sendo importados.
+O texto sai em UTF-8, com dez algarismos significativos. O cabeçalho traz amostra, dimensões, tipo de varredura, tensão lida do instrumento, número de pontos, banda, média, notas, data e identificação do instrumento. Arquivos de versões anteriores, em Latin-1, continuam sendo importados.
 
 Os arquivos `samples/sample*.txt` podem ser usados para validar a importação e os gráficos sem conexão com o equipamento.
 
@@ -298,6 +303,7 @@ The application can detect/connect the instrument through VISA, run open/short c
 | `run_linux_mac.sh` | Virtual environment setup, dependency installation and Linux/macOS launcher |
 | `tests/test_measurement_files.py` | Save and import tests, with a simulated instrument |
 | `tests/test_instrument_wait.py` | Tests of the wait for the sweep, with a simulated instrument |
+| `tests/test_sweep_conditions.py` | Tests of voltage, bias and trigger, with a simulated 4294A |
 | `tests/test_installer.py` | Installer tests: updating keeps the measurements |
 | `samples/sample1.txt` | Sample file for import |
 | `samples/sample2.txt` | Sample file for import |
@@ -412,13 +418,17 @@ For generic use, such as impedance measurements with plates, bubbles, electrolys
 
 When `D` and `t` are blank, the permittivity plot is disabled and the `eps'`/`eps''` columns are saved as `nan`, because those values depend on a geometric model.
 
+### Sweep Conditions
+
+- **Oscillator voltage:** 5 mVrms to 1 Vrms, in 1 mV steps, which is the range of the 4294A (Programming Manual 04294-90061, p. 403). After the sweep the program reads the level back and saves the value read. **Older files with more than 1 V in the header:** the instrument never applies more than 1 V; it sets the nearest limit, so the measurement was made at 1 Vrms.
+
 ### Data Format
 
 During the sweep and the compensations the window keeps responding and shows the elapsed time. The `Stop waiting` button gives up the wait (after a confirmation); if the instrument never answers, the wait ends by itself after 2 hours plus 10 seconds per point and per average. In both cases nothing is saved and the connection is closed: check the instrument and connect again. No stop command is sent, so the instrument may go on sweeping.
 
 Exported/imported files store numeric columns for frequency, impedance, phase and derived quantities. The sweep is saved as soon as the data is read, before plotting, in a file named after the sample ID. **A previous measurement is never replaced**: if `A1.txt` exists, the new sweep goes to `A1_YYYYMMDD-HHMMSS.txt`. The saved name is shown in the status bar. If the folder fails, the program asks for another one.
 
-The text is UTF-8 with ten significant digits. The header holds sample, dimensions, sweep type, requested voltage, number of points, bandwidth, averaging, notes, date and instrument identification. Latin-1 files from older versions can still be imported.
+The text is UTF-8 with ten significant digits. The header holds sample, dimensions, sweep type, voltage read back from the instrument, number of points, bandwidth, averaging, notes, date and instrument identification. Latin-1 files from older versions can still be imported.
 
 The `samples/sample*.txt` files can be used to validate import and plotting without connecting the instrument.
 

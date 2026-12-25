@@ -547,8 +547,14 @@
                <property name="suffix">
                 <string> V</string>
                </property>
+               <property name="decimals">
+                <number>3</number>
+               </property>
+               <property name="minimum">
+                <double>0.005000000000000</double>
+               </property>
                <property name="maximum">
-                <double>42.000000000000000</double>
+                <double>1.000000000000000</double>
                </property>
                <property name="singleStep">
                 <double>0.100000000000000</double>
