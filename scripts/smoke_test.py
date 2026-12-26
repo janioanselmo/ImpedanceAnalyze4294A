@@ -22,6 +22,8 @@ class FakeInstrument:
         self.commands.append(command)
         if command == 'POIN?':
             return '2'
+        if command == 'OUTPERRO?':
+            return '0,"No error"'
         return '1'
 
     def query_ascii_values(self, command):

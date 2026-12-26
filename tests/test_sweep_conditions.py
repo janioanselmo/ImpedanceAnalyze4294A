@@ -42,6 +42,8 @@ class Simulated4294A:
             state[name] = value
 
     def query(self, command):
+        if command == 'OUTPERRO?':
+            return '0,"No error"'
         return {'POIN?': '2', 'POWE?': '%.5E' % self.state['POWE']}.get(command, '1')
 
     def query_ascii_values(self, command):

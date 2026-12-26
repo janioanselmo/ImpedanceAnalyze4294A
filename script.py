@@ -82,6 +82,20 @@ def applied_voltage(resource):
     return float(str(ask(resource, 'POWE?')).strip())
 
 
+def read_error_queue(resource):
+    """Errors stored in the instrument, oldest first, as 'number,"message"'.
+
+    Reading removes them. The queue holds 10 errors and answers 0,"No error"
+    when empty (Programming Manual 04294-90061, p. 380)."""
+    errors = []
+    while len(errors) < 10:
+        answer = str(ask(resource, 'OUTPERRO?')).strip()
+        if int(float(answer.split(',')[0])) == 0:
+            break
+        errors.append(answer)
+    return errors
+
+
 def configure_ascii_data_transfer(resource):
     resource.write('FORM4')
 
@@ -509,6 +523,40 @@ class StartQT4(QtGui.QMainWindow):
         message.addButton('Ok', QtGui.QMessageBox.AcceptRole)
         message.exec_()
 
+    def setup_accepted(self):
+        """Read the error queue after the setup commands. If one was refused, the
+        user decides whether to go on with the setting left in the instrument."""
+        errors = read_error_queue(instrument)
+        if not errors:
+            return True
+        warning = QtGui.QMessageBox()
+        warning.setText('The instrument reported errors during the setup, so it may not be using '
+                        'the requested settings. Continue anyway?\n\n' + '\n'.join(errors))
+        warning.setIcon(QtGui.QMessageBox.Warning)
+        warning.addButton('Continue', QtGui.QMessageBox.AcceptRole)
+        warning.addButton('Cancel', QtGui.QMessageBox.RejectRole)
+        warning.exec_()
+        return warning.clickedButton().text() == 'Continue'
+
+    def warn_sweep_errors(self):
+        """Called with the sweep already saved: nothing here may raise."""
+        try:
+            errors = read_error_queue(instrument)
+        except Exception:
+            self.show_error(
+                'Instrument errors',
+                'The sweep was read, but the error queue of the instrument could not be read. '
+                'Connect again before the next sweep.',
+                traceback.format_exc(),
+            )
+            return
+        if errors:
+            self.show_error(
+                'Instrument errors',
+                'The sweep was read, but the instrument reported errors during it. '
+                'Check the data before using it.\n\n' + '\n'.join(errors),
+            )
+
     def wait_instrument(self):
         global instrument
         averages = self.ui.spin_ptavg.value() if self.ui.checkbox_ptavg.isChecked() else 1
@@ -716,13 +764,24 @@ class StartQT4(QtGui.QMainWindow):
         warning.exec_()
         response = warning.clickedButton().text()
         if response == 'Continue':
+            instrument.write('*CLS')
             instrument.write('E4TP OFF')
             instrument.write('TRGS INT')
             instrument.write('ESNB 1')
             instrument.write('*SRE 4')
+            if not self.setup_accepted():
+                return
             instrument.write('*CLS')
             instrument.write('COMA')
             self.wait_instrument()
+            errors = read_error_queue(instrument)
+            if errors:
+                self.show_error(
+                    'Open compensation error',
+                    'The instrument reported errors during the OPEN compensation. '
+                    'Check the accessory and repeat it.\n\n' + '\n'.join(errors),
+                )
+                return
             complete = QtGui.QMessageBox()
             complete.setText('OPEN compensation complete.')
             complete.setIcon(QtGui.QMessageBox.Information)
@@ -764,13 +823,24 @@ class StartQT4(QtGui.QMainWindow):
         warning.exec_()
         response = warning.clickedButton().text()
         if response == 'Continue':
+            instrument.write('*CLS')
             instrument.write('E4TP OFF')
             instrument.write('TRGS INT')
             instrument.write('ESNB 1')
             instrument.write('*SRE 4')
+            if not self.setup_accepted():
+                return
             instrument.write('*CLS')
             instrument.write('COMB')
             self.wait_instrument()
+            errors = read_error_queue(instrument)
+            if errors:
+                self.show_error(
+                    'Short compensation error',
+                    'The instrument reported errors during the SHORT compensation. '
+                    'Check the accessory and repeat it.\n\n' + '\n'.join(errors),
+                )
+                return
             complete = QtGui.QMessageBox()
             complete.setText('SHORT compensation complete.')
             complete.setIcon(QtGui.QMessageBox.Information)
@@ -901,6 +971,8 @@ class StartQT4(QtGui.QMainWindow):
             paver = 'OFF'
         id_amostra = self.ui.amostra_id.text()
         diametro, espessura = self.optional_geometry()
+        # Only errors of this sweep are left in the queue
+        instrument.write('*CLS')
         # No DC bias on the sample, and only then a frequency sweep: STAR and STOP
         # apply to the sweep parameter left in the instrument (pages 291, 444, 449).
         instrument.write('DCO OFF')
@@ -919,6 +991,10 @@ class StartQT4(QtGui.QMainWindow):
         instrument.write('TRGS INT')
         instrument.write('ESNB 1')
         instrument.write('*SRE 4')
+        # Before *CLS, which also clears the error queue (page 258)
+        if not self.setup_accepted():
+            self.statusBar().showMessage('Sweep canceled')
+            return
         instrument.write('*CLS')
         instrument.write('SING')
         self.wait_instrument()
@@ -950,6 +1026,7 @@ class StartQT4(QtGui.QMainWindow):
         Zr, Zi, R, C, er, ei = compute_response(Freq, Z, Theta, diametro, espessura)
         # Save before plotting: an error in the plots must not lose the sweep.
         self.save_measurement(id_amostra, diametro, espessura, sweepcmd, paver, tensao)
+        self.warn_sweep_errors()
         if has_permittivity_data(er, ei):
             self.plot_erei()
         else:

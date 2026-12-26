@@ -44,6 +44,7 @@ A aplicação permite detectar/conectar o instrumento via VISA, executar calibra
 | `tests/test_measurement_files.py` | Testes de gravação e importação, com instrumento simulado |
 | `tests/test_instrument_wait.py` | Testes da espera pela varredura, com instrumento simulado |
 | `tests/test_sweep_conditions.py` | Testes de tensão, polarização e gatilho, com um 4294A simulado |
+| `tests/test_instrument_errors.py` | Testes da fila de erros do instrumento, com um 4294A simulado |
 | `tests/test_installer.py` | Testes do instalador: atualizar não apaga medições |
 | `samples/sample1.txt` | Arquivo de exemplo para importação |
 | `samples/sample2.txt` | Arquivo de exemplo para importação |
@@ -235,6 +236,7 @@ Quando `D` e `t` ficam em branco, o gráfico de permissividade é desabilitado e
 - **Tensão do oscilador:** de 5 mVrms a 1 Vrms, em passos de 1 mV, que é a faixa do 4294A (Programming Manual 04294-90061, p. 403). Depois da varredura o programa lê o nível de volta e grava no arquivo o valor lido. **Arquivos antigos com mais de 1 V no cabeçalho:** o instrumento não aplica mais que 1 V; ele ajusta o pedido para o limite mais próximo, então a medida foi feita com 1 Vrms.
 - **Polarização CC:** cada varredura desliga a polarização CC (`DCO OFF`) e seleciona varredura em frequência (`SWPP FREQ`). Uma polarização ligada no painel não é mantida.
 - **Média:** a opção `Average` liga só a média por ponto (`PAVER` e `PAVERFACT`, p. 396). A estatística na tela do instrumento (`MEASTAT`, p. 349) não é alterada; versões anteriores a ligavam junto com a média. Se ficou ligada, desligue em [Utility] - STATISTICS.
+- **Erros do instrumento:** o programa lê a fila de erros do 4294A (`OUTPERRO?`, p. 380) depois da configuração e no fim da varredura e das compensações. Se um comando de configuração for recusado, ele mostra o erro e pergunta se continua. Erro durante a varredura vira aviso depois que os dados foram gravados; erro durante uma compensação faz com que ela não seja dada como concluída.
 
 ### Formato dos Dados
 
@@ -306,6 +308,7 @@ The application can detect/connect the instrument through VISA, run open/short c
 | `tests/test_measurement_files.py` | Save and import tests, with a simulated instrument |
 | `tests/test_instrument_wait.py` | Tests of the wait for the sweep, with a simulated instrument |
 | `tests/test_sweep_conditions.py` | Tests of voltage, bias and trigger, with a simulated 4294A |
+| `tests/test_instrument_errors.py` | Tests of the error queue of the instrument, with a simulated 4294A |
 | `tests/test_installer.py` | Installer tests: updating keeps the measurements |
 | `samples/sample1.txt` | Sample file for import |
 | `samples/sample2.txt` | Sample file for import |
@@ -425,6 +428,7 @@ When `D` and `t` are blank, the permittivity plot is disabled and the `eps'`/`ep
 - **Oscillator voltage:** 5 mVrms to 1 Vrms, in 1 mV steps, which is the range of the 4294A (Programming Manual 04294-90061, p. 403). After the sweep the program reads the level back and saves the value read. **Older files with more than 1 V in the header:** the instrument never applies more than 1 V; it sets the nearest limit, so the measurement was made at 1 Vrms.
 - **DC bias:** every sweep turns the DC bias off (`DCO OFF`) and selects a frequency sweep (`SWPP FREQ`). A bias turned on at the front panel is not kept.
 - **Averaging:** the `Average` option turns on only the point averaging (`PAVER` and `PAVERFACT`, p. 396). The statistics display of the instrument (`MEASTAT`, p. 349) is left as it is; older versions turned it on together with the average. If it was left on, turn it off in [Utility] - STATISTICS.
+- **Instrument errors:** the program reads the error queue of the 4294A (`OUTPERRO?`, p. 380) after the setup and at the end of the sweep and of the compensations. If a setup command is refused, it shows the error and asks whether to continue. An error during the sweep becomes a warning after the data is saved; an error during a compensation means it is not taken as complete.
 
 ### Data Format
 

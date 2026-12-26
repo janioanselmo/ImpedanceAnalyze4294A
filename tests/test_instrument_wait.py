@@ -16,10 +16,10 @@ import script
 
 # Everything run_analysis() sends, in order
 SWEEP_COMMANDS = [
-    'DCO OFF', 'SWPP FREQ', 'STAR 100', 'STOP 1000', 'POIN 2', 'POWMOD VOLT', 'POWE 0.5', 'SWPT LIN', 'BWFACT 5',
+    '*CLS', 'DCO OFF', 'SWPP FREQ', 'STAR 100', 'STOP 1000', 'POIN 2', 'POWMOD VOLT', 'POWE 0.5', 'SWPT LIN', 'BWFACT 5',
     'PAVERFACT 2', 'PAVER OFF', 'MEAS IMPH', 'TRGS INT', 'ESNB 1',
-    '*SRE 4', '*CLS', 'SING', '*WAI', '*OPC?', 'TRAC A', 'AUTO', 'TRAC B', 'AUTO', 'FORM4', 'TRAC A',
-    'POIN?', 'POWE?', 'OUTPDTRC?', 'TRAC B', 'OUTPDTRC?', 'OUTPSWPRM?',
+    '*SRE 4', 'OUTPERRO?', '*CLS', 'SING', '*WAI', '*OPC?', 'TRAC A', 'AUTO', 'TRAC B', 'AUTO', 'FORM4', 'TRAC A',
+    'POIN?', 'POWE?', 'OUTPDTRC?', 'TRAC B', 'OUTPDTRC?', 'OUTPSWPRM?', 'OUTPERRO?',
 ]
 
 
@@ -45,7 +45,7 @@ class SlowInstrument:
                 raise RuntimeError('closed')
             if self.error:
                 raise self.error
-        return '2'
+        return '0,"No error"' if command == 'OUTPERRO?' else '2'
 
     def query_ascii_values(self, command):
         self.commands.append(command)

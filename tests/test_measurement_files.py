@@ -28,7 +28,7 @@ class FakeInstrument:
             self.trace = command[-1]
 
     def query(self, command):
-        return '3' if command == 'POIN?' else '1'
+        return {'POIN?': '3', 'OUTPERRO?': '0,"No error"'}.get(command, '1')
 
     def query_ascii_values(self, command):
         if command == 'OUTPSWPRM?':
