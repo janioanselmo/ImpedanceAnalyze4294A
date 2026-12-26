@@ -23,10 +23,12 @@ LIMITS = {'FREQ': (40, 110e6), 'OLEV': (0.005, 1), 'DCB': (-40, 40)}
 class Simulated4294A:
     def __init__(self):
         self.timeout = 1000
+        self.commands = []
         self.state = {'SWPP': 'DCB', 'DCO': 'ON', 'TRGS': 'EXT', 'POWE': 0.5, 'STAR': 0, 'STOP': 0}
         self.sweep = None
 
     def write(self, command):
+        self.commands.append(command)
         name, _, value = command.partition(' ')
         state = self.state
         if name in ('STAR', 'STOP', 'POWE'):
@@ -76,6 +78,17 @@ def test_sweep_is_in_frequency_without_dc_bias(window):
 def test_trigger_is_internal_when_the_sweep_starts(window):
     window.run_analysis()
     assert script.instrument.sweep['TRGS'] == 'INT'
+
+
+@pytest.mark.parametrize('average, state', [(True, 'ON'), (False, 'OFF')])
+def test_average_does_not_touch_the_statistics_display(window, average, state):
+    # MEASTAT is the statistics display (page 349); the average is PAVER (page 396)
+    window.ui.checkbox_ptavg.setChecked(average)
+    window.ui.spin_ptavg.setValue(8)
+    window.run_analysis()
+    commands = script.instrument.commands
+    assert 'PAVERFACT 8' in commands and 'PAVER %s' % state in commands
+    assert [c for c in commands if c.startswith('MEASTAT')] == []
 
 
 def test_voltage_is_limited_to_the_oscillator_range(window):

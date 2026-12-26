@@ -234,6 +234,7 @@ Quando `D` e `t` ficam em branco, o gráfico de permissividade é desabilitado e
 
 - **Tensão do oscilador:** de 5 mVrms a 1 Vrms, em passos de 1 mV, que é a faixa do 4294A (Programming Manual 04294-90061, p. 403). Depois da varredura o programa lê o nível de volta e grava no arquivo o valor lido. **Arquivos antigos com mais de 1 V no cabeçalho:** o instrumento não aplica mais que 1 V; ele ajusta o pedido para o limite mais próximo, então a medida foi feita com 1 Vrms.
 - **Polarização CC:** cada varredura desliga a polarização CC (`DCO OFF`) e seleciona varredura em frequência (`SWPP FREQ`). Uma polarização ligada no painel não é mantida.
+- **Média:** a opção `Average` liga só a média por ponto (`PAVER` e `PAVERFACT`, p. 396). A estatística na tela do instrumento (`MEASTAT`, p. 349) não é alterada; versões anteriores a ligavam junto com a média. Se ficou ligada, desligue em [Utility] - STATISTICS.
 
 ### Formato dos Dados
 
@@ -423,6 +424,7 @@ When `D` and `t` are blank, the permittivity plot is disabled and the `eps'`/`ep
 
 - **Oscillator voltage:** 5 mVrms to 1 Vrms, in 1 mV steps, which is the range of the 4294A (Programming Manual 04294-90061, p. 403). After the sweep the program reads the level back and saves the value read. **Older files with more than 1 V in the header:** the instrument never applies more than 1 V; it sets the nearest limit, so the measurement was made at 1 Vrms.
 - **DC bias:** every sweep turns the DC bias off (`DCO OFF`) and selects a frequency sweep (`SWPP FREQ`). A bias turned on at the front panel is not kept.
+- **Averaging:** the `Average` option turns on only the point averaging (`PAVER` and `PAVERFACT`, p. 396). The statistics display of the instrument (`MEASTAT`, p. 349) is left as it is; older versions turned it on together with the average. If it was left on, turn it off in [Utility] - STATISTICS.
 
 ### Data Format
 
