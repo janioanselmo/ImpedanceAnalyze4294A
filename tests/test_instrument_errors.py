@@ -159,3 +159,35 @@ def test_compensation_does_not_start_if_the_user_cancels(window, monkeypatch):
     window.open_calibration()
     assert REFUSED in window.boxes[-1]
     assert 'COMA' not in fake.commands and not window.is_open_calibrated
+
+
+def test_network_address_without_answer_is_told_at_once(window, monkeypatch):
+    asked = []
+
+    def silent(target, timeout):
+        asked.append((target, timeout))
+        raise TimeoutError('timed out')
+
+    monkeypatch.setattr(script.socket, 'create_connection', silent)
+    monkeypatch.setattr(script, 'resource_manager', lambda **_options: pytest.fail('the VISA driver would freeze the window'))
+    window.ui.combobox_equipamentos.setCurrentText('TCPIP0::192.0.2.1::inst0::INSTR')
+    if window.ui.combobox_equipamentos.currentText() != 'TCPIP0::192.0.2.1::inst0::INSTR':
+        window.ui.combobox_equipamentos.addItem('TCPIP0::192.0.2.1::inst0::INSTR')
+        window.ui.combobox_equipamentos.setCurrentIndex(window.ui.combobox_equipamentos.count() - 1)
+    window.instrument_connection()
+    assert asked == [(('192.0.2.1', 111), 3)]
+    assert 'Nobody answers' in window.errors[0][1]
+
+
+def test_ports_and_refused_connection(monkeypatch):
+    asked = []
+
+    def refused(target, timeout):
+        asked.append(target)
+        raise ConnectionRefusedError()
+
+    monkeypatch.setattr(script.socket, 'create_connection', refused)
+    for address in ('TCPIP0::10.1.1.2::5025::SOCKET', 'TCPIP::10.1.1.2::hislip0::INSTR', 'TCPIP::10.1.1.2::INSTR',
+                    'GPIB0::17::INSTR', 'TCPIP::'):
+        assert script.network_problem(address) == ''
+    assert asked == [('10.1.1.2', 5025), ('10.1.1.2', 4880), ('10.1.1.2', 111)]

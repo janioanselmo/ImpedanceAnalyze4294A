@@ -3,6 +3,7 @@ import datetime
 import io
 import os
 import re
+import socket
 import sys
 import tempfile
 import threading
@@ -341,6 +342,29 @@ def wait_for_operation_complete(resource, parent=None, limit=wait_time_limit(801
 
 def is_tcpip_resource(address):
     return str(address).strip().upper().startswith('TCPIP')
+
+
+def network_problem(address, wait=3):
+    """Why nobody answers at a network address, or '' when somebody does.
+
+    The VISA drivers take about 20 s to give up, with the window frozen. A
+    refused connection counts as an answer: the equipment is there.
+    """
+    parts = [part.strip() for part in str(address).split('::')]
+    if not is_tcpip_resource(address) or len(parts) < 2 or not parts[1]:
+        return ''
+    port = 111  # VXI-11, the default for INSTR
+    if parts[-1].upper() == 'SOCKET' and parts[2].isdigit():
+        port = int(parts[2])
+    elif len(parts) > 2 and parts[2].lower().startswith('hislip'):
+        port = 4880
+    try:
+        socket.create_connection((parts[1], port), timeout=wait).close()
+    except ConnectionRefusedError:
+        return ''
+    except (OSError, OverflowError) as error:
+        return str(error) or type(error).__name__
+    return ''
 
 
 def resource_manager(simulation=False, py_backend=False):
@@ -687,6 +711,15 @@ class StartQT4(QtGui.QMainWindow):
             return
         # Before opening: some links (such as a raw socket) accept one client only.
         self.disconnect_instrument()
+        problem = '' if self.ui.checkbox_pyvisasim.checkState() else network_problem(address)
+        if problem:
+            self.show_error(
+                'Connection error',
+                'Nobody answers at this network address.',
+                'Please verify that the equipment is turned on, that the network cable is connected and that the '
+                'address is right.\n\n' + address + '\n' + problem,
+            )
+            return
         try:
             if rm is None:
                 rm = resource_manager(
