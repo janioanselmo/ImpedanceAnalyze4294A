@@ -118,3 +118,18 @@ def test_files_of_older_versions_are_still_read(window, sample):
     window.import_data_file(os.path.join(ROOT, 'samples', sample))
     assert window.errors == []
     assert len(script.Freq) == window.ui.num_pontos.value() > 2
+
+
+def test_table_shows_every_column(window):
+    # Qt draws an empty cell for the number types of numpy
+    window.ui.tbox_diametro.setText('10')
+    window.ui.tbox_espessura.setText('1')
+    window.run_analysis()
+    assert window.errors == []
+    view = window.ui.tableView
+    delegate, model = view.itemDelegate(), view.model()
+    shown = [
+        delegate.displayText(model.index(0, column).data(), view.locale())
+        for column in range(5)
+    ]
+    assert '' not in shown

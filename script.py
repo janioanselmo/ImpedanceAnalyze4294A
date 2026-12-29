@@ -1135,7 +1135,8 @@ class MyTableModel(QtCore.QAbstractTableModel):
             return QtCore.QVariant()
         elif role != QtCore.Qt.DisplayRole:
             return QtCore.QVariant()
-        return QtCore.QVariant(self.arraydata[index.column()][index.row()])
+        # float(): Qt draws an empty cell for the number types of numpy
+        return QtCore.QVariant(float(self.arraydata[index.column()][index.row()]))
 
     def headerData(self, col, orientation, role):
         if orientation == QtCore.Qt.Horizontal and role == QtCore.Qt.DisplayRole:
